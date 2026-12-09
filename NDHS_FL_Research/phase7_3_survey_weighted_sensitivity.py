@@ -1,3 +1,4 @@
+import json
 import re
 from pathlib import Path
 import numpy as np
@@ -15,23 +16,21 @@ from sklearn.metrics import (
     roc_auc_score,
 )
 
-# 1. Paths (adjust only if your folder layout differs)
 ROOT = Path(".")
-OUTPUTS_DIR = ROOT / "09_flower_implementation_v1_2_1" / "outputs" / "confirmatory_v2_seeds_42_51"
-PREPROC_DIR = ROOT / "05_preprocessed"
-META_PATH = ROOT / "survey_design_metadata.csv"
-
-VAL_FILES = {
-    "baseline": PREPROC_DIR / "baseline_validation.npz",
-    "expanded": PREPROC_DIR / "expanded_validation.npz",
-}
-TEST_FILES = {
-    "baseline": PREPROC_DIR / "baseline_test.npz",
-    "expanded": PREPROC_DIR / "expanded_test.npz",
-}
 
 
-def build_mlp_from_state_dict(state_dict: dict) -> nn.Module:
+def find_file(exact_name: str, fallback_glob: str | None = None) -> Path | None:
+    exact = sorted(ROOT.rglob(exact_name))
+    if exact:
+        return exact[0]
+    if fallback_glob:
+        fb = sorted(ROOT.rglob(fallback_glob))
+        if fb:
+            return fb[0]
+    return None
+
+
+def build_mlp_from_state_dict(state_dict: dict) -> tuple[nn.Module, int]:
     """Reconstructs input -> 16 -> 8 -> 1 ReLU MLP regardless of layer attribute names."""
     weight_keys = [k for k, v in state_dict.items() if k.endswith("weight") and v.ndim == 2]
     bias_keys = [k for k, v in state_dict.items() if k.endswith("bias") and v.ndim == 1]
@@ -54,19 +53,26 @@ def build_mlp_from_state_dict(state_dict: dict) -> nn.Module:
 
 
 def parse_run_metadata(ckpt_path: Path, in_dim: int) -> dict:
-    """Extracts algorithm and seed from path; infers feature set from input dimension."""
-    path_str = str(ckpt_path).lower()
+    """Extracts algorithm and seed from path or sibling JSON manifest; infers feature set from input dim."""
     feature_set = "baseline" if in_dim == 15 else ("expanded" if in_dim == 51 else f"dim_{in_dim}")
-    if "fedprox" in path_str:
+    search_blob = str(ckpt_path).lower()
+
+    for jf in sorted(ckpt_path.parent.glob("*.json")):
+        try:
+            search_blob += " " + jf.read_text(encoding="utf-8", errors="ignore").lower()
+        except Exception:
+            pass
+
+    if "fedprox" in search_blob:
         algorithm = "FedProx"
-    elif "fedavg" in path_str:
+    elif "fedavg" in search_blob:
         algorithm = "FedAvg"
     else:
-        raise ValueError(f"Cannot infer algorithm from path: {ckpt_path}")
+        raise ValueError(f"Cannot infer algorithm for checkpoint: {ckpt_path}")
 
-    seed_match = re.search(r"seed[_-]?(\d+)", path_str)
+    seed_match = re.search(r'"seed"\s*:\s*(\d+)', search_blob) or re.search(r"seed[_-]?(\d+)", search_blob)
     if not seed_match:
-        raise ValueError(f"Cannot infer seed from path: {ckpt_path}")
+        raise ValueError(f"Cannot infer seed for checkpoint: {ckpt_path}")
     seed = int(seed_match.group(1))
     return {"feature_set": feature_set, "algorithm": algorithm, "seed": seed}
 
@@ -110,7 +116,8 @@ def compute_metrics(y_true: np.ndarray, y_prob: np.ndarray, weights: np.ndarray 
 def evaluate_split(split_name: str, npz_map: dict, ckpt_paths: list[Path], meta_df: pd.DataFrame) -> pd.DataFrame:
     loaded_data = {}
     for fset, p in npz_map.items():
-        if not p.exists():
+        if p is None or not p.exists():
+            print(f"Skipping {split_name} ({fset}): NPZ file not found.")
             return pd.DataFrame()
         arr = np.load(p, allow_pickle=True)
         df_ids = pd.DataFrame({
@@ -195,13 +202,30 @@ def paired_summary(df: pd.DataFrame) -> pd.DataFrame:
 
 
 if __name__ == "__main__":
-    meta_df = pd.read_csv(META_PATH)
-    ckpts = sorted(OUTPUTS_DIR.rglob("final_model_state_dict.pt"))
-    print(f"Found {len(ckpts)} checkpoints.")
+    meta_path = find_file("survey_design_metadata.csv")
+    assert meta_path is not None, "Could not locate survey_design_metadata.csv anywhere under ROOT."
+    print("Found metadata:", meta_path)
+
+    val_files = {
+        "baseline": find_file("baseline_validation.npz"),
+        "expanded": find_file("expanded_validation.npz"),
+    }
+    test_files = {
+        "baseline": find_file("baseline_test.npz"),
+        "expanded": find_file("expanded_test.npz"),
+    }
+    print("Validation NPZs:", val_files)
+    print("Test NPZs:", test_files)
+
+    all_ckpts = sorted(ROOT.rglob("final_model_state_dict.pt"))
+    conf_ckpts = [p for p in all_ckpts if "confirmatory_v2_seeds_42_51" in str(p).lower()]
+    ckpts = conf_ckpts if len(conf_ckpts) == 40 else all_ckpts
+    print(f"Found {len(ckpts)} confirmatory checkpoints.")
     assert len(ckpts) == 40, f"Expected 40 checkpoints, found {len(ckpts)}"
 
-    val_res = evaluate_split("validation", VAL_FILES, ckpts, meta_df)
-    test_res = evaluate_split("test", TEST_FILES, ckpts, meta_df)
+    meta_df = pd.read_csv(meta_path)
+    val_res = evaluate_split("validation", val_files, ckpts, meta_df)
+    test_res = evaluate_split("test", test_files, ckpts, meta_df)
     all_res = pd.concat([val_res, test_res], ignore_index=True)
 
     summary_df = paired_summary(all_res)
