@@ -1,0 +1,217 @@
+[
+  {
+    "path": "README.txt",
+    "sha256": "413cc2b3e7b5858b529f53bdf718bfadbeb704a769a71efde9990ccfd73ce649",
+    "size_bytes": 2353
+  },
+  {
+    "path": "audit_confirmatory_configs.py",
+    "sha256": "c2b7cb1d500501505789e6cf5e368307f597575aa786faea9f3d55a8a2d35d39",
+    "size_bytes": 2675
+  },
+  {
+    "path": "configs/baseline_fedavg_e5_r10_s42.toml",
+    "sha256": "771f7245fa1af3f1a514399a5205f37bf174e67904109c44c6c98f6f38ae91ff",
+    "size_bytes": 461
+  },
+  {
+    "path": "configs/baseline_fedavg_e5_r10_s43.toml",
+    "sha256": "529e351e40fac9e1c75adae6271920316bce4fb1440320c577a9d9b1388d586d",
+    "size_bytes": 461
+  },
+  {
+    "path": "configs/baseline_fedavg_e5_r10_s44.toml",
+    "sha256": "e801f0b91a2bc6c8a89eb19851d8f0b0defa16ddb03fb722fbf0e62742bffa3d",
+    "size_bytes": 461
+  },
+  {
+    "path": "configs/baseline_fedavg_e5_r10_s45.toml",
+    "sha256": "c25b18000440c87e6098b0bc8ba2021093035c2fef536e3ec077a6aa33ec44d8",
+    "size_bytes": 461
+  },
+  {
+    "path": "configs/baseline_fedavg_e5_r10_s46.toml",
+    "sha256": "f3bc077ba642764472b43a3f0c9c05ab6fdbe39657db0de48d613a9cf4e49271",
+    "size_bytes": 461
+  },
+  {
+    "path": "configs/baseline_fedavg_e5_r10_s47.toml",
+    "sha256": "dc3dc46ef84f3cf4b0e218dd5e224033c4c25b1daf85e4001df57b2b9384f354",
+    "size_bytes": 461
+  },
+  {
+    "path": "configs/baseline_fedavg_e5_r10_s48.toml",
+    "sha256": "50d7f8e1cb4792549774776a2ec9fd0105bf16c11275c3da63b436b88601a553",
+    "size_bytes": 461
+  },
+  {
+    "path": "configs/baseline_fedavg_e5_r10_s49.toml",
+    "sha256": "9200a085b81439662653ea2f117ba6fc1600c8c6d5aa278208a364021497de54",
+    "size_bytes": 461
+  },
+  {
+    "path": "configs/baseline_fedavg_e5_r10_s50.toml",
+    "sha256": "a5199a3187392605e2c91f48bbfb58b61f987dffc5ff851c3f082f47dc836f11",
+    "size_bytes": 461
+  },
+  {
+    "path": "configs/baseline_fedavg_e5_r10_s51.toml",
+    "sha256": "bac39038f8b5413713d0050bb7f48be87eb06f43d68446024e0ab348ea55de39",
+    "size_bytes": 461
+  },
+  {
+    "path": "configs/baseline_fedprox_e5_r10_s42.toml",
+    "sha256": "211736024b7e244e210cdb02eddc48d193299c6c4fd05f731fc691d45d2904bf",
+    "size_bytes": 464
+  },
+  {
+    "path": "configs/baseline_fedprox_e5_r10_s43.toml",
+    "sha256": "fe2937a02c0d3a01287b09f0fd61eb6b7968655fcacd28f819465be5e5e49f0e",
+    "size_bytes": 464
+  },
+  {
+    "path": "configs/baseline_fedprox_e5_r10_s44.toml",
+    "sha256": "b625b8064830e1d57c1930fce732d077817a673080535fc8d20189f5a309b5be",
+    "size_bytes": 464
+  },
+  {
+    "path": "configs/baseline_fedprox_e5_r10_s45.toml",
+    "sha256": "11bb16c90e02f95f863c6913e687d53491aacabbd5a4eeb2e43794ce308dd309",
+    "size_bytes": 464
+  },
+  {
+    "path": "configs/baseline_fedprox_e5_r10_s46.toml",
+    "sha256": "0eb8438c9a76aff3e2f556c379fa98b0224968ddf7af9aaf1d7f224f4406a33d",
+    "size_bytes": 464
+  },
+  {
+    "path": "configs/baseline_fedprox_e5_r10_s47.toml",
+    "sha256": "26ca0bac9115cbffda6d02586c762beedd082f95fd05d491e1830d553a2f287f",
+    "size_bytes": 464
+  },
+  {
+    "path": "configs/baseline_fedprox_e5_r10_s48.toml",
+    "sha256": "3c0f7de346a7ba6c49ad42ae3e5e08121771ecf5cc908759051f61eb0089bf4e",
+    "size_bytes": 464
+  },
+  {
+    "path": "configs/baseline_fedprox_e5_r10_s49.toml",
+    "sha256": "dd59735d7ce676e2f79f468236e745758fb23f87405523889881681350991368",
+    "size_bytes": 464
+  },
+  {
+    "path": "configs/baseline_fedprox_e5_r10_s50.toml",
+    "sha256": "6db5c37a24f7f535899ea35c19cb84141d2aafa00b96ca1ca4529f85827104b3",
+    "size_bytes": 464
+  },
+  {
+    "path": "configs/baseline_fedprox_e5_r10_s51.toml",
+    "sha256": "1123b3e3e2dd22bebac8ff6968a4a84d45b28e50a9d743c6f06b5dae69005067",
+    "size_bytes": 464
+  },
+  {
+    "path": "configs/expanded_fedavg_e5_r10_s42.toml",
+    "sha256": "09c5fc6371d22da31b251e23643726950ba1e590a5889e20b9a6a6f56253d7c2",
+    "size_bytes": 461
+  },
+  {
+    "path": "configs/expanded_fedavg_e5_r10_s43.toml",
+    "sha256": "98ccecfbb6f9f4c311994c852fa1841e509401625d12429e0bb66dab25407c20",
+    "size_bytes": 461
+  },
+  {
+    "path": "configs/expanded_fedavg_e5_r10_s44.toml",
+    "sha256": "7e64c271f5e8ee55800a2c133747a3970635fc3c1a8580f91798f47381d178a7",
+    "size_bytes": 461
+  },
+  {
+    "path": "configs/expanded_fedavg_e5_r10_s45.toml",
+    "sha256": "61b9ef3a5611ef65c4161e9491cb529ff053133a6961f3589bc58b40e5aaed4c",
+    "size_bytes": 461
+  },
+  {
+    "path": "configs/expanded_fedavg_e5_r10_s46.toml",
+    "sha256": "51041eaf840653e1a38dd2604c35087ed0c6522ee1b5d6f07d9dd09ed46f47fb",
+    "size_bytes": 461
+  },
+  {
+    "path": "configs/expanded_fedavg_e5_r10_s47.toml",
+    "sha256": "31cb1808e666e2240d2fed33cd3de16fea3b5618053dec0a746809be9ec970db",
+    "size_bytes": 461
+  },
+  {
+    "path": "configs/expanded_fedavg_e5_r10_s48.toml",
+    "sha256": "7ff81b94435a24a69d977f3581a3d0970e795377930912d689e37c079355002d",
+    "size_bytes": 461
+  },
+  {
+    "path": "configs/expanded_fedavg_e5_r10_s49.toml",
+    "sha256": "5b9dddf5d55d238a2b757c39353cfc454775e0b7e1357a84264053af5329c294",
+    "size_bytes": 461
+  },
+  {
+    "path": "configs/expanded_fedavg_e5_r10_s50.toml",
+    "sha256": "d610dbf42bfdc35f48b3b750a173a6d34451d46dafbe42b30536e00ea3db6f7c",
+    "size_bytes": 461
+  },
+  {
+    "path": "configs/expanded_fedavg_e5_r10_s51.toml",
+    "sha256": "8aa5b638b6115ddb3cbde31a057d9071b8b50497c7e5829b04040a37520ee842",
+    "size_bytes": 461
+  },
+  {
+    "path": "configs/expanded_fedprox_e5_r10_s42.toml",
+    "sha256": "436613e30a015606309d954644b9c0217363fef7c20504e55f394c04107aeaad",
+    "size_bytes": 464
+  },
+  {
+    "path": "configs/expanded_fedprox_e5_r10_s43.toml",
+    "sha256": "f0c5ecd6259c5e28998238f6857cc9b3eb010e48b4e43414dad16991411ee741",
+    "size_bytes": 464
+  },
+  {
+    "path": "configs/expanded_fedprox_e5_r10_s44.toml",
+    "sha256": "915a4b0b31b1ab1ba7ef9fd8dbaf8a2e11a87747b2f6d4e9fd8cc81faae88c2b",
+    "size_bytes": 464
+  },
+  {
+    "path": "configs/expanded_fedprox_e5_r10_s45.toml",
+    "sha256": "d5fe3b5e5f269606eb793ddbaaf382e7184921036a1b3012e6e6ed609cfaefc5",
+    "size_bytes": 464
+  },
+  {
+    "path": "configs/expanded_fedprox_e5_r10_s46.toml",
+    "sha256": "a68733297c1aff6fc7b8bba65c9b12cd4a1cb9c762e4b6aeab60c054d31727d4",
+    "size_bytes": 464
+  },
+  {
+    "path": "configs/expanded_fedprox_e5_r10_s47.toml",
+    "sha256": "20e84dac3adc9718ca7db87d5f42f6fd98c81c66453aa7170ea01d79417bf354",
+    "size_bytes": 464
+  },
+  {
+    "path": "configs/expanded_fedprox_e5_r10_s48.toml",
+    "sha256": "e1220da94bb5bfdfb0ad30f722a86d9d11496210c8098cec15b49760bc4dbb65",
+    "size_bytes": 464
+  },
+  {
+    "path": "configs/expanded_fedprox_e5_r10_s49.toml",
+    "sha256": "9a5908a98cadd693a64fc7e1bc69f63109cea0e88a40b5a7d46be5b25400895d",
+    "size_bytes": 464
+  },
+  {
+    "path": "configs/expanded_fedprox_e5_r10_s50.toml",
+    "sha256": "a47fc337b8ddffc7fa3152c10ce3ba6b8cb292a46918985ab7b8e5225d015953",
+    "size_bytes": 464
+  },
+  {
+    "path": "configs/expanded_fedprox_e5_r10_s51.toml",
+    "sha256": "6120cc715460e2a81398582f0cb2c818b025a8b82f0ccf1df07b179d408e791a",
+    "size_bytes": 464
+  },
+  {
+    "path": "confirmatory_run_matrix.csv",
+    "sha256": "9c131f8bdbadc806d4916b2422400509a8213e73a1cbd663b673e4d2961cc202",
+    "size_bytes": 15998
+  }
+]

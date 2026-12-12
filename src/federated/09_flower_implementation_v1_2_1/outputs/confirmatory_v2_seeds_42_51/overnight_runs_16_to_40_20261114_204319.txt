@@ -1,0 +1,31 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261114204319
+Username: DESKTOP-1H551KS\mamabear
+RunAs User: DESKTOP-1H551KS\mamabear
+Configuration Name: 
+Machine: DESKTOP-1H551KS (Microsoft Windows NT 10.0.19045.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -noexit -command try { . "c:\Users\usher\AppData\Local\Programs\Microsoft VS Code\69047191fc\resources\app\out\vs\workbench\contrib\terminal\common\scripts\shellIntegration.ps1" } catch {}
+Process ID: 15736
+PSVersion: 5.1.19041.7844
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.7844
+BuildVersion: 10.0.19041.7844
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+Transcript started, output file is C:\Users\usher\Documents\NDHS-Fl-Research\NDHS_FL_Research\09_flower_implementation_v1_2_1\outputs\confirmatory_v2_seeds_42_51\overnight_runs_16_to_40_20261114_204319.txt
+Starting 25 sequential runs. Keep this PowerShell window open.
+
+========== RUN: expanded_fedprox_e5_r10_s45 ==========
+
+PS>TerminatingError(ConvertFrom-Json): "A parameter cannot be found that matches parameter name 'AsHashtable'."
+
+STOPPED SAFELY: A parameter cannot be found that matches parameter name 'AsHashtable'.
+Inspect the current run folder and manifest before attempting any retry.
+**********************
+Windows PowerShell transcript end
+End time: 20261114204649
+**********************
