@@ -1,5 +1,9 @@
 import ast
+import copy
 import json
+import math
+import os
+import random
 import time
 import types
 from pathlib import Path
@@ -31,15 +35,21 @@ OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 
 def load_bench_functions_safely(script_path: Path) -> types.SimpleNamespace:
-    """Parse phase7_1_baseline_benchmarks.py via AST without executing legacy imports."""
+    """Parse phase7_1_baseline_benchmarks.py via AST without executing legacy local imports."""
     source = script_path.read_text(encoding="utf-8")
     tree = ast.parse(source, filename=str(script_path))
 
-    safe_nodes = [
-        node
-        for node in tree.body
-        if isinstance(node, (ast.Assign, ast.AnnAssign, ast.FunctionDef, ast.ClassDef))
-    ]
+    safe_nodes = []
+    for node in tree.body:
+        if isinstance(node, (ast.Assign, ast.AnnAssign, ast.FunctionDef, ast.ClassDef)):
+            safe_nodes.append(node)
+        elif isinstance(node, ast.Import):
+            if not any("canonical" in alias.name for alias in node.names):
+                safe_nodes.append(node)
+        elif isinstance(node, ast.ImportFrom):
+            if node.module and "canonical" not in node.module:
+                safe_nodes.append(node)
+
     safe_module = ast.Module(body=safe_nodes, type_ignores=[])
     ast.fix_missing_locations(safe_module)
 
@@ -50,6 +60,10 @@ def load_bench_functions_safely(script_path: Path) -> types.SimpleNamespace:
     ns = {
         "__name__": "__bench_ast__",
         "__file__": str(script_path),
+        "os": os,
+        "math": math,
+        "copy": copy,
+        "random": random,
         "Path": Path,
         "json": json,
         "np": np,
