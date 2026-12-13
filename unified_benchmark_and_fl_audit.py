@@ -33,32 +33,34 @@ NPZ_DIR = ROOT / "data" / "processed" / "model_inputs" / "05_preprocessed"
 OUT_DIR = ROOT / "revision_audit_outputs"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
+canonical_matches = sorted(ROOT.rglob("canonical_federated_implementation_v1_1.py"))
+if not canonical_matches:
+    raise FileNotFoundError("Could not locate canonical_federated_implementation_v1_1.py")
+CANONICAL_SCRIPT = canonical_matches[0]
 
-def load_bench_functions_safely(script_path: Path) -> types.SimpleNamespace:
-    """Parse phase7_1_baseline_benchmarks.py via AST without executing legacy local imports."""
+
+def load_module_safely(script_path: Path, extra_ns: dict | None = None) -> types.SimpleNamespace:
+    """Parse a Python module via AST, keeping definitions/constants without executing top-level calls."""
     source = script_path.read_text(encoding="utf-8")
     tree = ast.parse(source, filename=str(script_path))
 
+    blocked_modules = ("canonical", "evaluate_model")
     safe_nodes = []
     for node in tree.body:
         if isinstance(node, (ast.Assign, ast.AnnAssign, ast.FunctionDef, ast.ClassDef)):
             safe_nodes.append(node)
         elif isinstance(node, ast.Import):
-            if not any("canonical" in alias.name for alias in node.names):
+            if not any(b in alias.name for alias in node.names for b in blocked_modules):
                 safe_nodes.append(node)
         elif isinstance(node, ast.ImportFrom):
-            if node.module and "canonical" not in node.module:
+            if node.module and not any(b in node.module for b in blocked_modules):
                 safe_nodes.append(node)
 
     safe_module = ast.Module(body=safe_nodes, type_ignores=[])
     ast.fix_missing_locations(safe_module)
 
-    canonical_stub = types.SimpleNamespace(
-        REGIONS=[1, 2, 3, 4, 5, 6],
-        CONFIGURATIONS={"baseline": 15, "expanded": 51},
-    )
     ns = {
-        "__name__": "__bench_ast__",
+        "__name__": f"__ast_{script_path.stem}__",
         "__file__": str(script_path),
         "os": os,
         "math": math,
@@ -79,14 +81,22 @@ def load_bench_functions_safely(script_path: Path) -> types.SimpleNamespace:
         "precision_score": precision_score,
         "recall_score": recall_score,
         "roc_auc_score": roc_auc_score,
-        "canonical": canonical_stub,
     }
+    if extra_ns:
+        ns.update(extra_ns)
     exec(compile(safe_module, str(script_path), "exec"), ns)
     return types.SimpleNamespace(**ns)
 
 
-bench = load_bench_functions_safely(BENCH_SCRIPT)
-print(f"Loaded train_mlp safely (EPOCHS={getattr(bench, 'EPOCHS', 'default')})", flush=True)
+canonical = load_module_safely(CANONICAL_SCRIPT)
+canonical.DEVICE = torch.device("cpu")
+if not hasattr(canonical, "REGIONS"):
+    canonical.REGIONS = [1, 2, 3, 4, 5, 6]
+if not hasattr(canonical, "CONFIGURATIONS"):
+    canonical.CONFIGURATIONS = {"baseline": 15, "expanded": 51}
+
+bench = load_module_safely(BENCH_SCRIPT, extra_ns={"canonical": canonical})
+print(f"Loaded MLP & train_mlp safely (EPOCHS={getattr(bench, 'EPOCHS', 'default')})", flush=True)
 
 CONFIGS = ("baseline", "expanded")
 SEEDS = list(range(42, 52))
@@ -261,7 +271,7 @@ for split in ["validation", "test"]:
             )
             print(
                 f"{cfg:8s} | {algo:15s} | PooledF1={pool_str} | "
-                f"RegMeanF1={g['reg_f1_mean'].mean():.4f}±{g['reg_f1_mean'].std(ddof=1):.4f} | "
+                f"RegMeanF1={g['reg_f1_mean'].mean():.5f}±{g['reg_f1_mean'].std(ddof=1):.4f} | "
                 f"SD(ddof0)={g['reg_f1_sd_ddof0'].mean():.4f}±{g['reg_f1_sd_ddof0'].std(ddof=1):.4f} | "
                 f"SD(ddof1)={g['reg_f1_sd_ddof1'].mean():.4f}±{g['reg_f1_sd_ddof1'].std(ddof=1):.4f} | "
                 f"WorstF1={g['worst_f1'].mean():.4f}±{g['worst_f1'].std(ddof=1):.4f} | "
