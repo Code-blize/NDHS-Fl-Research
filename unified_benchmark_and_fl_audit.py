@@ -1,40 +1,78 @@
-import sys
+import ast
+import json
+import time
+import types
 from pathlib import Path
 import numpy as np
 import pandas as pd
+import torch
+import torch.nn as nn
+from torch.utils.data import DataLoader, TensorDataset
 from scipy import stats
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import confusion_matrix, f1_score, roc_auc_score
+from sklearn.metrics import (
+    accuracy_score,
+    confusion_matrix,
+    f1_score,
+    precision_score,
+    recall_score,
+    roc_auc_score,
+)
+
+# Prevent Windows OpenMP thread-thrashing on small tabular MLPs
+torch.set_num_threads(1)
 
 ROOT = Path(r"C:\Users\usher\Documents\NDHS-Fl-Research")
-BENCH_SCRIPTS = ROOT / "scripts" / "experiments" / "benchmarks"
+BENCH_SCRIPT = ROOT / "scripts" / "experiments" / "benchmarks" / "phase7_1_baseline_benchmarks.py"
 BENCH_VAL_DIR = ROOT / "experiments" / "benchmarks" / "phase7_2_seeds_42_51"
 NPZ_DIR = ROOT / "data" / "processed" / "model_inputs" / "05_preprocessed"
 OUT_DIR = ROOT / "revision_audit_outputs"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
-# Index all .py directories (non-archive first, archive second) so moved imports resolve automatically
-SKIP = {".git", "__pycache__", ".venv", "venv", "node_modules"}
-py_dirs = sorted(
-    {p.parent for p in ROOT.rglob("*.py") if not any(part in SKIP for part in p.parts)},
-    key=lambda d: ("archive" in d.parts, str(d)),
-)
-sys.path.insert(0, str(BENCH_SCRIPTS))
-for d in py_dirs:
-    if str(d) not in sys.path:
-        sys.path.append(str(d))
 
-import phase7_1_baseline_benchmarks as bench  # noqa: E402
-import canonical_federated_implementation_v1_1 as canonical  # noqa: E402
+def load_bench_functions_safely(script_path: Path) -> types.SimpleNamespace:
+    """Parse phase7_1_baseline_benchmarks.py via AST without executing legacy imports."""
+    source = script_path.read_text(encoding="utf-8")
+    tree = ast.parse(source, filename=str(script_path))
+
+    safe_nodes = [
+        node
+        for node in tree.body
+        if isinstance(node, (ast.Assign, ast.AnnAssign, ast.FunctionDef, ast.ClassDef))
+    ]
+    safe_module = ast.Module(body=safe_nodes, type_ignores=[])
+    ast.fix_missing_locations(safe_module)
+
+    canonical_stub = types.SimpleNamespace(
+        REGIONS=[1, 2, 3, 4, 5, 6],
+        CONFIGURATIONS={"baseline": 15, "expanded": 51},
+    )
+    ns = {
+        "__name__": "__bench_ast__",
+        "__file__": str(script_path),
+        "Path": Path,
+        "json": json,
+        "np": np,
+        "pd": pd,
+        "torch": torch,
+        "nn": nn,
+        "DataLoader": DataLoader,
+        "TensorDataset": TensorDataset,
+        "LogisticRegression": LogisticRegression,
+        "accuracy_score": accuracy_score,
+        "confusion_matrix": confusion_matrix,
+        "f1_score": f1_score,
+        "precision_score": precision_score,
+        "recall_score": recall_score,
+        "roc_auc_score": roc_auc_score,
+        "canonical": canonical_stub,
+    }
+    exec(compile(safe_module, str(script_path), "exec"), ns)
+    return types.SimpleNamespace(**ns)
 
 
-# Point partition loader directly to NPZ_DIR so moved relative paths cannot fail
-def _load_partition_direct(cfg: str, split: str):
-    d = np.load(NPZ_DIR / f"{cfg}_{split}.npz", allow_pickle=True)
-    return d["X"], d["y"], d["v024"], d["source_row_id"]
-
-
-canonical.load_partition = _load_partition_direct
+bench = load_bench_functions_safely(BENCH_SCRIPT)
+print(f"Loaded train_mlp safely (EPOCHS={getattr(bench, 'EPOCHS', 'default')})", flush=True)
 
 CONFIGS = ("baseline", "expanded")
 SEEDS = list(range(42, 52))
@@ -48,8 +86,17 @@ REGIONS = {
 }
 
 
-def compute_metrics(y_true: np.ndarray, probs: np.ndarray) -> dict:
-    y_pred = (probs >= 0.5).astype(int)
+def load_split(cfg: str, split: str):
+    d = np.load(NPZ_DIR / f"{cfg}_{split}.npz", allow_pickle=True)
+    X = np.asarray(d["X"], dtype=np.float32)
+    y = np.asarray(d["y"], dtype=np.float32).reshape(-1)
+    reg = np.asarray(d["v024"], dtype=np.int64).reshape(-1)
+    return X, y, reg
+
+
+def compute_metrics(y_true_float: np.ndarray, probs: np.ndarray) -> dict:
+    y_true = y_true_float.astype(np.int64)
+    y_pred = (probs >= 0.5).astype(np.int64)
     tn, fp, fn, tp = confusion_matrix(y_true, y_pred, labels=[0, 1]).ravel()
     sens = tp / (tp + fn)
     spec = tn / (tn + fp)
@@ -85,23 +132,24 @@ def eval_predictions(
 
 
 # -------------------------------------------------------------------------
-# 1. Verify exact reproduction on Validation, then compute Held-Out Test
+# 1. Run Benchmarks With Live Progress & Immediate Seed-42 Check
 # -------------------------------------------------------------------------
+saved_val = pd.concat(
+    [pd.read_csv(BENCH_VAL_DIR / f"validation_metrics_seed{s}.csv") for s in SEEDS],
+    ignore_index=True,
+)
+saved_val["algorithm"] = saved_val["model"].replace({"centralized_logistic_regression": "centralized_lr"})
+saved_val["region_id"] = saved_val["region_id"].fillna(0).astype(int)
+
 bench_rows = []
 for cfg in CONFIGS:
-    X_train, y_train, train_reg, _ = canonical.load_partition(cfg, "train")
-    X_val, y_val, val_reg, _ = canonical.load_partition(cfg, "validation")
-    X_test, y_test, test_reg, _ = canonical.load_partition(cfg, "test")
-
-    X_val = np.asarray(X_val, dtype=np.float32)
-    y_val = np.asarray(y_val, dtype=np.float32).reshape(-1).astype(np.int64)
-    val_reg = np.asarray(val_reg, dtype=np.int64).reshape(-1)
-
-    X_test = np.asarray(X_test, dtype=np.float32)
-    y_test = np.asarray(y_test, dtype=np.float32).reshape(-1).astype(np.int64)
-    test_reg = np.asarray(test_reg, dtype=np.int64).reshape(-1)
+    X_train, y_train, train_reg = load_split(cfg, "train")
+    X_val, y_val, val_reg = load_split(cfg, "validation")
+    X_test, y_test, test_reg = load_split(cfg, "test")
 
     for seed in SEEDS:
+        t0 = time.perf_counter()
+
         # A. Centralized Logistic Regression
         lr = LogisticRegression(max_iter=2000, random_state=seed, solver="lbfgs")
         lr.fit(X_train, y_train.astype(int))
@@ -128,15 +176,21 @@ for cfg in CONFIGS:
                 "region_id": rid, "region": rname, **compute_metrics(y_test[te_m], bench.mlp_predict_proba(l_mlp, X_test[te_m])),
             })
 
+        elapsed = time.perf_counter() - t0
+        if cfg == "baseline" and seed == 42:
+            df_tmp = pd.DataFrame(bench_rows)
+            chk42 = df_tmp.merge(
+                saved_val,
+                left_on=["config", "algorithm", "seed", "region_id"],
+                right_on=["configuration", "algorithm", "seed", "region_id"],
+            )
+            err42 = np.max(np.abs(chk42["macro_f1_x"] - chk42["macro_f1_y"]))
+            print(f"  [baseline | seed 42] done in {elapsed:.2f}s (val check max_diff={err42:.2e})", flush=True)
+        else:
+            print(f"  [{cfg:8s} | seed {seed}] done in {elapsed:.2f}s", flush=True)
+
 df_bench = pd.DataFrame(bench_rows)
 
-# Cross-check against saved validation_metrics_seed42..51.csv
-saved_val = pd.concat(
-    [pd.read_csv(BENCH_VAL_DIR / f"validation_metrics_seed{s}.csv") for s in SEEDS],
-    ignore_index=True,
-)
-saved_val["algorithm"] = saved_val["model"].replace({"centralized_logistic_regression": "centralized_lr"})
-saved_val["region_id"] = saved_val["region_id"].fillna(0).astype(int)
 chk = df_bench[df_bench["split"] == "validation"].merge(
     saved_val,
     left_on=["config", "algorithm", "seed", "region_id"],
@@ -144,7 +198,7 @@ chk = df_bench[df_bench["split"] == "validation"].merge(
     suffixes=("_recomputed", "_saved"),
 )
 max_err = np.max(np.abs(chk["macro_f1_recomputed"] - chk["macro_f1_saved"]))
-print(f"=== 1. BENCHMARK REPRODUCTION CHECK (400 VAL RECORDS): MAX DIFF = {max_err:.2e} ===")
+print(f"\n=== 1. BENCHMARK REPRODUCTION CHECK (400 VAL RECORDS): MAX DIFF = {max_err:.2e} ===", flush=True)
 
 # -------------------------------------------------------------------------
 # 2. Combine Benchmarks + 40 Confirmatory Federated Models
