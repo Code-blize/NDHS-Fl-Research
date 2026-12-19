@@ -145,37 +145,52 @@ def plot_fig1_zones(
                         edgecolor="white", ax=ax, legend_kwds={"shrink": 0.72})
             for _, row in merged.iterrows():
                 pt = row.geometry.representative_point()
-                txt = f"{row['abbr']}\n{row[col]:.1f}%" if col == "prevalence_pct" else f"{row['abbr']}\n{row[col]:.3f}"
+                txt = (f"{row['abbr']}\n{row[col]:.1f}%"
+                       if col == "prevalence_pct"
+                       else f"{row['abbr']}\n{row[col]:.3f}")
                 ax.text(pt.x, pt.y, txt, ha="center", va="center",
                         fontsize=7, fontweight="bold", color="#111111")
             ax.set_title(title)
             ax.set_axis_off()
+        fig.tight_layout(rect=[0, 0, 1, 0.93])
     else:
         df = df.sort_values("prevalence_pct", ascending=True)
-        fig, axes = plt.subplots(1, 3, figsize=(11.5, 3.8), sharey=True)
+        fig, axes = plt.subplots(1, 3, figsize=(12.2, 4.1), sharey=True)
         y = np.arange(len(df))
+
         axes[0].barh(y, df["prevalence_pct"], color=PALETTE["fedavg"], alpha=0.88)
         for i, (pct, n) in enumerate(zip(df["prevalence_pct"], df["n"])):
-            axes[0].text(pct + 1.5, i, f"{pct:.1f}% (n={n:,})", va="center", fontsize=7.5)
-        axes[0].set_xlim(0, 112)
+            axes[0].text(pct + 1.8, i, f"{pct:.1f}% (n={n:,})", va="center", fontsize=7.5)
+        axes[0].set_xlim(0, 128)
+        axes[0].set_xticks([0, 20, 40, 60, 80, 100])
         axes[0].set_yticks(y)
         axes[0].set_yticklabels(df["zone"])
         axes[0].set_xlabel("Facility Delivery Prevalence (%)")
-        axes[0].set_title("A. Client Size & Outcome Skew")
+        axes[0].set_title("A. Client Size & Outcome Skew", pad=8)
 
         axes[1].barh(y, df["outcome_js"], color=PALETTE["fedprox"], alpha=0.88)
+        axes[1].set_xlim(0, 0.14)
         axes[1].set_xlabel("Base-2 JS Divergence vs. Pooled")
-        axes[1].set_title("B. Outcome-Distribution Skew")
+        axes[1].set_title("B. Outcome-Distribution Skew", pad=8)
 
         h = 0.35
-        axes[2].barh(y - h / 2, df["mmd2_base"], height=h, color=PALETTE["baseline"], label="Baseline (15 inputs)")
-        axes[2].barh(y + h / 2, df["mmd2_exp"], height=h, color=PALETTE["expanded"], label="Expanded (51 inputs)")
+        axes[2].barh(y - h / 2, df["mmd2_base"], height=h,
+                     color=PALETTE["baseline"], label="Baseline (15 inputs)")
+        axes[2].barh(y + h / 2, df["mmd2_exp"], height=h,
+                     color=PALETTE["expanded"], label="Expanded (51 inputs)")
+        axes[2].set_xlim(0, 0.118)
         axes[2].set_xlabel("RBF-MMD² (within-space only)")
-        axes[2].set_title("C. Covariate Shift (Training Splits)")
-        axes[2].legend(loc="lower right", fontsize=7.5)
+        axes[2].set_title("C. Covariate Shift (Training Splits)", pad=8)
+        axes[2].legend(
+            loc="upper center", bbox_to_anchor=(0.5, -0.20), ncol=2,
+            fontsize=8, frameon=False, columnspacing=1.0, handletextpad=0.4,
+        )
+        fig.subplots_adjust(left=0.11, right=0.98, top=0.81, bottom=0.22, wspace=0.14)
 
-    fig.suptitle("Geographic Structural Heterogeneity Across Nigeria’s Six Geopolitical Zones (2018 NDHS, N = 21,442)",
-                 y=1.03, fontsize=11, fontweight="bold")
+    fig.suptitle(
+        "Geographic Structural Heterogeneity Across Nigeria’s Six Geopolitical Zones (2018 NDHS, N = 21,442)",
+        y=0.96, fontsize=11, fontweight="bold",
+    )
     fig.savefig(out_path)
     plt.close(fig)
 
@@ -221,33 +236,48 @@ def plot_fig2_learning_curves(round_csv: Path, out_path: Path) -> None:
 
 def plot_fig3_forest(paired_df: pd.DataFrame, out_path: Path) -> None:
     panels = list(paired_df["panel"].unique())
-    fig, axes = plt.subplots(1, len(panels), figsize=(11.5, 4.8))
+    fig, axes = plt.subplots(1, len(panels), figsize=(11.6, 5.0), sharey=True)
     if len(panels) == 1:
         axes = [axes]
 
-    for ax, panel in zip(axes, panels):
+    for idx, (ax, panel) in enumerate(zip(axes, panels)):
         sub = paired_df[paired_df["panel"] == panel].iloc[::-1].reset_index(drop=True)
         y = np.arange(len(sub))
         for i, row in sub.iterrows():
             color = PALETTE["baseline"] if row["feature"] == "Baseline" else PALETTE["expanded"]
-            ax.plot([row["ci_low"], row["ci_high"]], [i, i], color=color, lw=2.0)
-            ax.scatter([row["diff"]], [i], color=color, s=36, zorder=4)
+            ax.plot([row["ci_low"], row["ci_high"]], [i, i], color=color, lw=2.2)
+            ax.scatter([row["diff"]], [i], color=color, s=40, zorder=4)
         ax.axvline(0.0, color=PALETTE["neutral"], ls="--", lw=1.0)
+        # Dotted divider wherever feature group changes (Baseline vs Expanded)
+        for i in range(1, len(sub)):
+            if sub.loc[i, "feature"] != sub.loc[i - 1, "feature"]:
+                ax.axhline(i - 0.5, color="#BDBDBD", ls=":", lw=0.9, zorder=0)
         ax.set_yticks(y)
-        ax.set_yticklabels(sub["label"], fontsize=8)
+        if idx == 0:
+            ax.set_yticklabels(sub["label"], fontsize=8.5)
+        else:
+            ax.tick_params(axis="y", labelleft=False, length=0)
         ax.set_xlabel("Paired Difference (FedProx − FedAvg, 95% CI)")
-        ax.set_title(panel, fontsize=9.5)
+        ax.set_title(panel, fontsize=9.8, pad=8)
+
+    if len(axes) == 2:
+        axes[0].set_xlim(-0.022, 0.004)
+        axes[1].set_xlim(-0.012, 0.060)
 
     handles = [
-        plt.Line2D([0], [0], color=PALETTE["baseline"], marker="o", lw=2, label="Baseline (15 inputs)"),
-        plt.Line2D([0], [0], color=PALETTE["expanded"], marker="o", lw=2, label="Expanded (51 inputs)"),
+        plt.Line2D([0], [0], color=PALETTE["baseline"], marker="o", lw=2.2, label="Baseline (15 inputs)"),
+        plt.Line2D([0], [0], color=PALETTE["expanded"], marker="o", lw=2.2, label="Expanded (51 inputs)"),
     ]
-    fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, 0.99), ncol=2)
-    fig.suptitle("Paired Regional Robustness Effects Across Validation, Test, 8-Seed, and Survey-Weighted Analyses",
-                 y=1.05, fontsize=10.5, fontweight="bold")
+    fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.55, 0.90),
+               ncol=2, frameon=False, fontsize=9)
+    fig.subplots_adjust(left=0.22, right=0.98, top=0.78, bottom=0.13, wspace=0.08)
+    fig.suptitle(
+        "Paired Regional Robustness Effects at Fixed t = 0.5\n"
+        "(Validation, Test, 8-Seed, and Survey-Weighted Analyses)",
+        y=0.985, fontsize=10.8, fontweight="bold",
+    )
     fig.savefig(out_path)
     plt.close(fig)
-
 
 def calibration_stats(y_true: np.ndarray, y_prob: np.ndarray, n_bins: int = 10) -> Dict[str, object]:
     from sklearn.linear_model import LogisticRegression
